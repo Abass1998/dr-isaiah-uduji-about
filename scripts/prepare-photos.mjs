@@ -22,7 +22,7 @@ function slugify(name) {
     .replace(/^-+|-+$/g, '')
 }
 
-// Sort WhatsApp-style names chronologically: "Photo 2026-12-30 at 8.32.21 AM" before "...11.04..."
+// Sort WhatsApp-style names chronologically by their timestamp, not lexically.
 function timeKey(name) {
   const m = name.match(/(\d{1,2})\.(\d{2})\.(\d{2})\s*(AM|PM)/i)
   if (!m) return 99999
@@ -99,6 +99,26 @@ async function main() {
       alt: existingAlt.get(slug) || DEFAULT_ALT,
     })
     console.log(`${file} -> public/photos/${outName}`)
+  }
+
+  // Hero portrait: dignified 4:5 top-anchored crop of the convocation photo,
+  // regenerated every run so the hero asset always matches its source.
+  const HERO_SOURCE = 'WhatsApp Image 2026-12-30 at 11.15.04 AM.jpeg'
+  const heroFrom = path.join(srcDir, HERO_SOURCE)
+  if (sharp && existsSync(heroFrom)) {
+    const meta = await sharp(heroFrom).metadata()
+    const cropW = Math.min(meta.width, Math.round(meta.height * 0.8))
+    const cropH = Math.round(cropW / 0.8)
+    const left = Math.round((meta.width - cropW) / 2)
+    await sharp(heroFrom)
+      .rotate()
+      .extract({ left, top: 0, width: cropW, height: cropH })
+      .modulate({ brightness: 1.02, saturation: 1.05 })
+      .sharpen()
+      .webp({ quality: 85 })
+      .toFile(path.join(outDir, 'hero-dr-isaiah-uduji.webp'))
+    generated.add('hero-dr-isaiah-uduji.webp')
+    console.log(`${HERO_SOURCE} -> public/photos/hero-dr-isaiah-uduji.webp (4:5 hero crop)`)
   }
 
   // Remove stale generated media (e.g. placeholder SVGs) no longer in the set.
