@@ -143,9 +143,10 @@ code { background: #eef1f8; padding: .1em .35em; border-radius: 6px; font-size: 
 .pillars span { color: var(--color-muted); font-size: .92rem; line-height: 1.5; display: block; }
 
 /* Timeline */
-.timeline { list-style: none; margin: 2.4rem 0 0; padding: 0; position: relative; }
-.timeline::before { content: ''; position: absolute; left: 118px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(var(--color-accent), var(--color-primary)); opacity: .45; }
-.timeline-item { display: grid; grid-template-columns: 104px 30px 1fr; gap: .8rem; padding-block: .85rem; position: relative; }
+.timeline { --tl-date-w: 104px; --tl-gap: .8rem; --tl-dot-col: 30px; list-style: none; margin: 2.4rem 0 0; padding: 0; position: relative; }
+/* Line centred exactly on the dot column (minus half the 2px line width) so it runs through every dot */
+.timeline::before { content: ''; position: absolute; left: calc(var(--tl-date-w) + var(--tl-gap) + var(--tl-dot-col) / 2 - 1px); top: 8px; bottom: 8px; width: 2px; background: linear-gradient(var(--color-accent), var(--color-primary)); opacity: .45; }
+.timeline-item { display: grid; grid-template-columns: var(--tl-date-w) var(--tl-dot-col) 1fr; gap: var(--tl-gap); padding-block: .85rem; position: relative; }
 .timeline-date { font-family: var(--font-head); font-weight: 700; color: var(--color-primary); font-size: .92rem; text-align: right; padding-top: .15rem; white-space: nowrap; }
 .timeline-dot { width: 15px; height: 15px; border-radius: 50%; background: var(--color-primary); border: 3px solid var(--color-paper); box-shadow: 0 0 0 2px var(--color-primary); margin: .35rem auto 0; z-index: 1; }
 .timeline-body strong { font-family: var(--font-head); font-size: 1.05rem; color: var(--color-ink); display: block; }
@@ -197,8 +198,9 @@ code { background: #eef1f8; padding: .1em .35em; border-radius: 6px; font-size: 
 }
 @media (max-width: 560px) {
   .pillars { grid-template-columns: 1fr; }
-  .timeline::before { left: 18px; }
-  .timeline-item { grid-template-columns: 38px 1fr; }
+  .timeline { --tl-dot-col: 38px; }
+  .timeline::before { left: calc(var(--tl-dot-col) / 2 - 1px); }
+  .timeline-item { grid-template-columns: var(--tl-dot-col) 1fr; }
   .timeline-date { grid-column: 2; text-align: left; white-space: normal; }
   .timeline-dot { grid-row: 1 / span 2; margin-top: .3rem; }
   .timeline-body { grid-column: 2; }
