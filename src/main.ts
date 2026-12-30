@@ -8,8 +8,6 @@ interface Photo {
   width?: number
   height?: number
   alt: string
-  caption: string
-  verified: boolean
 }
 
 const photos = photosData as Photo[]
@@ -34,7 +32,6 @@ if (timelineList) {
 
 // ---------- Gallery ----------
 const grid = document.getElementById('gallery-grid')
-const galleryNote = document.getElementById('gallery-note')
 
 function renderGallery() {
   if (!grid) return
@@ -48,11 +45,8 @@ function renderGallery() {
   grid.innerHTML = photos
     .map(
       (photo, i) => `
-      <button type="button" class="photo-card" data-index="${i}" aria-label="Open photo ${i + 1}: ${photo.alt}">
-        <figure style="margin:0">
-          <img src="${photo.src}" alt="${photo.alt}" loading="lazy" decoding="async"${photo.width ? ` width="${photo.width}" height="${photo.height}"` : ''} />
-          <figcaption><strong>${photo.caption}</strong>${photo.verified ? '' : '<span>Caption to be confirmed</span>'}</figcaption>
-        </figure>
+      <button type="button" class="photo-card" data-index="${i}" aria-label="View photo ${i + 1} enlarged">
+        <img src="${photo.src}" alt="${photo.alt}" loading="lazy" decoding="async"${photo.width ? ` width="${photo.width}" height="${photo.height}"` : ''} />
       </button>`,
     )
     .join('')
@@ -64,7 +58,6 @@ function renderGallery() {
 // ---------- Lightbox ----------
 const lightbox = document.getElementById('lightbox') as HTMLElement | null
 const lbImg = document.getElementById('lb-img') as HTMLImageElement | null
-const lbCaption = document.getElementById('lightbox-caption')
 const lbClose = document.getElementById('lb-close')
 const lbPrev = document.getElementById('lb-prev')
 const lbNext = document.getElementById('lb-next')
@@ -72,12 +65,12 @@ let current = 0
 let lastFocused: HTMLElement | null = null
 
 function showPhoto(index: number) {
-  if (!photos.length || !lbImg || !lbCaption) return
+  if (!photos.length || !lbImg || !lightbox) return
   current = (index + photos.length) % photos.length
   const photo = photos[current]
   lbImg.src = photo.src
   lbImg.alt = photo.alt
-  lbCaption.textContent = `${photo.caption} (${current + 1} of ${photos.length})`
+  lightbox.setAttribute('aria-label', `Photo ${current + 1} of ${photos.length}: ${photo.alt}`)
 }
 
 function openLightbox(index: number) {
@@ -112,9 +105,5 @@ document.addEventListener('keydown', (event) => {
 // ---------- Misc ----------
 const yearEl = document.getElementById('year')
 if (yearEl) yearEl.textContent = String(new Date().getFullYear())
-
-if (galleryNote && photos.some((p) => !p.verified)) {
-  galleryNote.textContent = 'Placeholder captions are marked “to be confirmed” and await review.'
-}
 
 renderGallery()

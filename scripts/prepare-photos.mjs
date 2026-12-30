@@ -52,6 +52,18 @@ async function main() {
     console.warn('sharp not installed — falling back to plain copies (run npm install).')
   }
 
+  // Preserve any hand-edited alt text from the existing manifest (keyed by slug);
+  // caption/verified fields are intentionally never written (no visible captions).
+  const existingAlt = new Map()
+  if (existsSync(manifestPath)) {
+    try {
+      for (const p of JSON.parse(await readFile(manifestPath, 'utf8'))) {
+        if (p?.slug && p?.alt && !/to be confirmed/i.test(p.alt)) existingAlt.set(p.slug, p.alt)
+      }
+    } catch { /* start fresh if manifest is unreadable */ }
+  }
+  const DEFAULT_ALT = 'Church gallery photograph'
+
   const seen = new Set()
   const photos = []
   const generated = new Set()
@@ -80,14 +92,11 @@ async function main() {
       const { copyFile } = await import('node:fs/promises')
       await copyFile(from, to)
     }
-    const n = photos.length + 1
     photos.push({
       slug,
       src: `/photos/${outName}`,
       ...dims,
-      alt: `Photograph ${n} of Ven. Dr. Isaiah J. Uduji (alt text to be confirmed)`,
-      caption: `Moment ${n} (caption to be confirmed)`,
-      verified: false,
+      alt: existingAlt.get(slug) || DEFAULT_ALT,
     })
     console.log(`${file} -> public/photos/${outName}`)
   }
@@ -102,7 +111,7 @@ async function main() {
 
   await writeFile(manifestPath, JSON.stringify(photos, null, 2) + '\n')
   console.log(`\nProcessed ${photos.length} unique photos from ${files.length} files in ./photos/`)
-  console.log(`Wrote entries to src/data/photos.json — review captions/alt text there.`)
+  console.log(`Wrote entries to src/data/photos.json (alt text preserved by slug; no captions).`)
 }
 
 main().catch((err) => {
