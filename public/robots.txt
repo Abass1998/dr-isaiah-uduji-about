@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dr-isaiah-uduji-about.vercel.app/sitemap.xml
