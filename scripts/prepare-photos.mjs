@@ -1,7 +1,9 @@
 // Normalize ./photos/ into web-ready files in public/photos/ and refresh src/data/photos.json.
-// Originals in ./photos/ are never modified. Run: npm run prepare:photos
-import { readdir, mkdir, rename, writeFile, copyFile } from 'node:fs/promises'
+// Originals in ./photos/ are never modified. Exact-duplicate files (same SHA-256) are skipped.
+// Run: npm run prepare:photos
+import { readdir, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,13 +14,21 @@ const manifestPath = path.join(root, 'src', 'data', 'photos.json')
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|avif|tiff?)$/i
 
-function slugify(name, index) {
-  const base = name
+function slugify(name) {
+  return name
     .replace(/\.[^.]+$/, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-  return base || `photo-${String(index + 1).padStart(2, '0')}`
+}
+
+// Sort WhatsApp-style names chronologically: "Photo 2026-12-30 at 8.32.21 AM" before "...11.04..."
+function timeKey(name) {
+  const m = name.match(/(\d{1,2})\.(\d{2})\.(\d{2})\s*(AM|PM)/i)
+  if (!m) return 99999
+  let h = Number(m[1]) % 12
+  if (/pm/i.test(m[4])) h += 12
+  return h * 3600 + Number(m[2]) * 60 + Number(m[3])
 }
 
 async function main() {
@@ -26,7 +36,9 @@ async function main() {
     console.log('No ./photos/ folder found. Create it and add images, then re-run.')
     return
   }
-  const files = (await readdir(srcDir)).filter((f) => IMAGE_EXT.test(f)).sort()
+  const files = (await readdir(srcDir))
+    .filter((f) => IMAGE_EXT.test(f))
+    .sort((a, b) => timeKey(a) - timeKey(b) || a.localeCompare(b))
   if (!files.length) {
     console.log('No images found in ./photos/. Nothing to do.')
     return
@@ -40,30 +52,57 @@ async function main() {
     console.warn('sharp not installed — falling back to plain copies (run npm install).')
   }
 
+  const seen = new Set()
   const photos = []
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i]
-    const slug = slugify(file, i)
-    const outName = `${slug}.webp`
+  const generated = new Set()
+  for (const file of files) {
     const from = path.join(srcDir, file)
+    const hash = createHash('sha256').update(await readFile(from)).digest('hex')
+    if (seen.has(hash)) {
+      console.log(`SKIP duplicate: ${file}`)
+      continue
+    }
+    seen.add(hash)
+
+    const slug = slugify(file)
+    const outName = `${slug}.webp`
+    generated.add(outName)
     const to = path.join(outDir, outName)
+    let dims = {}
     if (sharp) {
-      await sharp(from).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toFile(to)
+      const info = await sharp(from)
+        .rotate() // honour EXIF orientation, never crop
+        .resize({ width: 1200, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toFile(to)
+      dims = { width: info.width, height: info.height }
     } else {
+      const { copyFile } = await import('node:fs/promises')
       await copyFile(from, to)
     }
+    const n = photos.length + 1
     photos.push({
       slug,
       src: `/photos/${outName}`,
-      alt: `Photograph ${i + 1} — Ven. Dr. Isaiah J. Uduji (alt text to be confirmed)`,
-      caption: `Moment ${i + 1} (caption to be confirmed)`,
+      ...dims,
+      alt: `Photograph ${n} of Ven. Dr. Isaiah J. Uduji (alt text to be confirmed)`,
+      caption: `Moment ${n} (caption to be confirmed)`,
       verified: false,
     })
     console.log(`${file} -> public/photos/${outName}`)
   }
 
+  // Remove stale generated media (e.g. placeholder SVGs) no longer in the set.
+  for (const existing of await readdir(outDir)) {
+    if (/\.(webp|svg|jpe?g|png|avif)$/i.test(existing) && !generated.has(existing)) {
+      await rm(path.join(outDir, existing))
+      console.log(`removed stale: public/photos/${existing}`)
+    }
+  }
+
   await writeFile(manifestPath, JSON.stringify(photos, null, 2) + '\n')
-  console.log(`\nWrote ${photos.length} entries to src/data/photos.json — review captions/alt text there.`)
+  console.log(`\nProcessed ${photos.length} unique photos from ${files.length} files in ./photos/`)
+  console.log(`Wrote entries to src/data/photos.json — review captions/alt text there.`)
 }
 
 main().catch((err) => {

@@ -5,6 +5,8 @@ import photosData from './data/photos.json'
 interface Photo {
   slug: string
   src: string
+  width?: number
+  height?: number
   alt: string
   caption: string
   verified: boolean
@@ -48,7 +50,7 @@ function renderGallery() {
       (photo, i) => `
       <button type="button" class="photo-card" data-index="${i}" aria-label="Open photo ${i + 1}: ${photo.alt}">
         <figure style="margin:0">
-          <img src="${photo.src}" alt="${photo.alt}" loading="lazy" />
+          <img src="${photo.src}" alt="${photo.alt}" loading="lazy" decoding="async"${photo.width ? ` width="${photo.width}" height="${photo.height}"` : ''} />
           <figcaption><strong>${photo.caption}</strong>${photo.verified ? '' : '<span>Caption to be confirmed</span>'}</figcaption>
         </figure>
       </button>`,
