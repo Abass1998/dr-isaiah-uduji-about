@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "prepare:photos": "node scripts/prepare-photos.mjs"
+    "prepare:photos": "node scripts/prepare-photos.mjs",
+    "make:favicon": "node scripts/make-favicon.mjs"
   },
   "devDependencies": {
     "sharp": "^0.33.5",
