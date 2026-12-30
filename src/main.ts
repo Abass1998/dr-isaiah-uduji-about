@@ -102,6 +102,42 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'ArrowRight') showPhoto(current + 1)
 })
 
+// ---------- Mobile hamburger nav ----------
+const navToggle = document.getElementById('nav-toggle') as HTMLButtonElement | null
+const siteNav = document.getElementById('site-nav')
+
+function setNavOpen(open: boolean) {
+  if (!navToggle || !siteNav) return
+  siteNav.classList.toggle('open', open)
+  navToggle.setAttribute('aria-expanded', String(open))
+  navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
+}
+
+if (navToggle && siteNav) {
+  navToggle.addEventListener('click', () => {
+    setNavOpen(!siteNav.classList.contains('open'))
+  })
+  siteNav.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setNavOpen(false))
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && siteNav.classList.contains('open') && (!lightbox || lightbox.hidden)) {
+      setNavOpen(false)
+      navToggle.focus()
+    }
+  })
+  document.addEventListener('click', (event) => {
+    const header = navToggle.closest('.site-header')
+    if (siteNav.classList.contains('open') && header && !header.contains(event.target as Node)) {
+      setNavOpen(false)
+    }
+  })
+  // Reset to the desktop layout state when resizing back up
+  window.matchMedia('(min-width: 861px)').addEventListener('change', (event) => {
+    if (event.matches) setNavOpen(false)
+  })
+}
+
 // ---------- Misc ----------
 const yearEl = document.getElementById('year')
 if (yearEl) yearEl.textContent = String(new Date().getFullYear())

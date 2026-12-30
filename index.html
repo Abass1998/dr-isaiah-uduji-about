@@ -16,6 +16,17 @@
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=Open+Sans:wght@300;400;700&family=Roboto:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    <noscript>
+      <style>
+        /* Without JS the mobile nav stays visible as a simple stacked list */
+        @media (max-width: 860px) {
+          .nav-toggle { display: none !important; }
+          .header-inner { flex-wrap: wrap; }
+          .site-nav { position: static !important; visibility: visible !important; opacity: 1 !important; transform: none !important; box-shadow: none !important; border: 0 !important; flex-direction: row !important; flex-wrap: wrap !important; padding: 0 !important; }
+          .site-nav a { border: 0 !important; padding: .4rem .2rem !important; }
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -29,7 +40,12 @@
             <small>The Lord's Sacred Possession Revival Church</small>
           </span>
         </a>
-        <nav class="site-nav" aria-label="Page sections">
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+        </button>
+        <nav class="site-nav" id="site-nav" aria-label="Page sections">
           <a href="#overview">Overview</a>
           <a href="#biography">Biography</a>
           <a href="#timeline">Timeline</a>
